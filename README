@@ -1,0 +1,53 @@
+CoffeeSMTPServer (C)2005-2026 Bo Zimmerman
+Please read the LICENSE file for license information
+Please read the NOTICE file for credits information
+
+A generic, stand-alone SMTP mail server, derived from the SMTP
+server which was formerly an integrated part of CoffeeMud.
+
+Please finish reading this document (README)
+
+After that open up the mail.ini file and start reading.  The
+CoffeeSMTPServer has an INI FILE documentation system.
+
+DIRECTORIES:
+src               : CoffeeSMTPServer source
+mailboxes         : default storage directory for the default file mail store
+tests             : a simple main() based smoke test, no JUnit required
+target            : You must have already built this thing with Maven, congratz!
+
+----------------------------------------------------------------------------------------
+TO BUILD:
+1. Download and install a Java JDK 1.8 or better
+2. Download and install Apache Maven http://maven.apache.org/
+3. CD to root directory and enter:
+	mvn package
+	(binaries will be in target\classes and target\CoffeeSMTPServer-?.?.jar)
+
+TO RUN:
+1. Build
+2. Copy target\CoffeeSMTPServer-?.?.jar into the root install directory
+3. enter: java -jar CoffeeSMTPServer-?.?.jar
+   or:    java -cp . CoffeeSMTPServer-?.?.jar
+   (optionally, give the path to your mail.ini as the first argument,
+    if the mail.ini is not in the current working directory).
+
+TO TEST:
+1. Build and Run
+2. Use your favorite mail client, or a telnet program, to connect to
+   your port 25 and send an SMTP HELO/EHLO, MAIL FROM:<>, RCPT TO:<>,
+   and DATA message with a subject.  Use the DEBUG setting in mail.ini
+   to watch the protocol live in your log.
+
+----------------------------------------------------------------------------------------
+TO EMBED: (for advanced users)
+
+The SMTP listener may also be embedded in your own application by
+calling the com.planet_ink.coffee_smtp.server.MailServer.initConfig
+and MailServer.start methods in the manner of the main() method in
+that file.
+
+An implementation of com.planet_ink.coffee_smtp.interfaces.MailStore
+may be passed to the MailServer at boot to receive and manage all
+delivered mail.  The sample com.planet_ink.coffee_smtp.backend.FileMailStore
+shows how such an implementation works, using simple flat mailbox files.
