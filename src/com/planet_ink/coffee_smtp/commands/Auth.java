@@ -211,4 +211,13 @@ public class Auth extends Command implements AuthTerminator
 		state.clearAuthLines();
 		return reply;
 	}
+
+	@Override
+	public String getHelp()
+	{
+		return "214-AUTH <mechanism> [ <initial-response> ]"+cr+
+				"214-    Authenticate with LOGIN or PLAIN.  Only offered on"+cr+
+				"214-    TLS-upgraded sessions."+cr+
+				"214 End of HELP info"+cr;
+	}
 }

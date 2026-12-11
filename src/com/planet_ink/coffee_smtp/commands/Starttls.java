@@ -75,4 +75,13 @@ public class Starttls extends Command
 			return new SMTPReply(null, true);
 		}
 	}
+
+	@Override
+	public String getHelp()
+	{
+		return "214-STARTTLS"+cr+
+				"214-    Begin a TLS negotiation, upgrading this session."+cr+
+				"214-    Requires that the server have a keystore configured."+cr+
+				"214 End of HELP info"+cr;
+	}
 }

@@ -15,7 +15,7 @@ package com.planet_ink.coffee_smtp.commands;
    See the License for the specific language governing permissions and
    limitations under the License.
 */
-import java.util.Hashtable;
+import java.util.LinkedHashMap;
 import java.util.Map;
 
 import com.planet_ink.coffee_smtp.smtp.SMTPReply;
@@ -28,7 +28,12 @@ import com.planet_ink.coffee_smtp.smtp.SMTPState;
  */
 public abstract class Command
 {
-	public static Map<String,Command> commandMap = new Hashtable<String,Command>();
+	/**
+	 * The registered command handlers, keyed by command word, in
+	 * registration order -- HELP lists its topics from this
+	 * map, so new commands appear there automatically.
+	 */
+	public static Map<String,Command> commandMap = new LinkedHashMap<String,Command>();
 
 	/**
 	 * The interface a command class implements to receive the

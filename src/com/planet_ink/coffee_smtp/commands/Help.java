@@ -1,13 +1,16 @@
 package com.planet_ink.coffee_smtp.commands;
 
+import java.util.ArrayList;
+import java.util.List;
+
 import com.planet_ink.coffee_smtp.smtp.SMTPReply;
 import com.planet_ink.coffee_smtp.smtp.SMTPState;
 
 /**
  * Handles the HELP command: looks the requested topic up in the
  * command registry and returns that command's own help block, or
- * the master topic list, all as verbatim a verbatim copy of the
- * traditional tables as it has responded for decades.
+ * the master topic list, all as a verbatim copy of the traditional
+ * tables as it has responded for decades.
  *
  * @author Bo Zimmerman
  */
@@ -19,6 +22,11 @@ public class Help extends Command
 	}
 
 	private final static String cr=SMTPState.CR;
+
+	/**
+	 * how many topics are packed onto one reply line
+	 */
+	private final static int topicColumns=5;
 
 	/**
 	 * The DSN topic is not a command -- it documents the ESMTP
@@ -37,6 +45,41 @@ public class Help extends Command
 		"214-    ORCPT   Original recipient."+cr+
 		"214 End of HELP info"+cr;
 
+	/**
+	 * Builds the master topic table from the command registry, so
+	 * any command that is added gets a topic automatically. The
+	 * non-command DSN topic is appended after them.
+	 *
+	 * @return the topic list as 214- reply lines, without a CR after
+	 */
+	private static String topicTable()
+	{
+		final List<String> topics=new ArrayList<String>();
+		for(final Command cmd : commandMap.values())
+			topics.add(cmd.getCommand());
+		topics.add("DSN");
+		int width=8;
+		for(final String topic : topics)
+			if((topic.length()+1)>width)
+				width=topic.length()+1;
+		final StringBuilder table=new StringBuilder();
+		for(int i=0;i<topics.size();i++)
+		{
+			final String topic=topics.get(i);
+			if((i%topicColumns)==0)
+			{
+				if(i>0)
+					table.append(cr);
+				table.append("214-    ");
+			}
+			table.append(topic);
+			if(((i%topicColumns)!=(topicColumns-1))&&(i<topics.size()-1))
+				for(int pad=topic.length();pad<width;pad++)
+					table.append(' ');
+		}
+		return table.toString();
+	}
+
 	@Override
 	public SMTPReply execute(final SMTPState state, final String parm)
 	{
@@ -46,9 +89,7 @@ public class Help extends Command
 		{
 			resp=("214-This is "+state.getServerVersion()+cr+
 			"214-Topics:"+cr+
-			"214-    HELO    EHLO    MAIL    RCPT    DATA"+cr+
-			"214-    RSET    NOOP    QUIT    HELP    VRFY"+cr+
-			"214-    EXPN    VERB    ETRN    DSN"+cr+
+			topicTable()+cr+
 			"214-For more info use \"HELP <topic>\"."+cr+
 			"214-For local information send email to your local postmaster."+cr+
 			"214 End of HELP info"+cr);
@@ -65,5 +106,14 @@ public class Help extends Command
 				resp=("504 Help topic \""+topic+"\" unknown"+cr);
 		}
 		return new SMTPReply(resp, false);
+	}
+
+	@Override
+	public String getHelp()
+	{
+		return "214-HELP [ <topic> ]"+cr+
+				"214-    Supply helpful information.  With no topic, the list"+cr+
+				"214-    of available topics is returned."+cr+
+				"214 End of HELP info"+cr;
 	}
 }

@@ -148,4 +148,13 @@ public class Bdat extends Command
 		state.resetTransaction();
 		return reply;
 	}
+
+	@Override
+	public String getHelp()
+	{
+		return "214-BDAT <octets> [ LAST]"+cr+
+				"214-    Send a chunk of the message.  The announced octets follow"+cr+
+				"214-    the command immediately, and LAST ends the message."+cr+
+				"214 End of HELP info"+cr;
+	}
 }
