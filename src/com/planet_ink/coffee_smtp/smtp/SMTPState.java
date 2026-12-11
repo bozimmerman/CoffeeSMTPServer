@@ -349,10 +349,7 @@ public class SMTPState
 
 	/**
 	 * Appends a piece of RFC 3030 binary-mode message data
-	 * verbatim, up to the configured maximum message size:
-	 * no line adjustment is made, unlike appendDataLine,
-	 * because the chunk already carries whatever line
-	 * terminators the sender chose.
+	 * verbatim, up to the configured maximum message size.
 	 *
 	 * @param chunk the raw chunk octets to append
 	 */
@@ -745,11 +742,7 @@ public class SMTPState
 	 * Turns a MailStore hook response into a safe SMTP reply
 	 * line.  A null or empty response means the store made no
 	 * special response, and the default caller reply should be
-	 * used, so this returns null.  Otherwise the response is
-	 * stripped of line breaks, capped in length, and, provided
-	 * it starts with a 2xx, 4xx, or 5xx code, sent back as-is.
-	 * A malformed response fails safe to the given default
-	 * error response, and is logged.
+	 * used, so this returns null. 
 	 *
 	 * @param resp the response given by a MailStore hook
 	 * @param forDescr a description of the hook, for logging

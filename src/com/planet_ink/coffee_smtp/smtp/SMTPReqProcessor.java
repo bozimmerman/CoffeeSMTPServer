@@ -31,15 +31,7 @@ import java.util.concurrent.atomic.AtomicInteger;
  * Handles a single connected SMTP session, in its entirety:
  * the socket and stream lifecycle, the reading and queueing
  * of command lines, timeout and total-runtime enforcement,
- * and the sending of replies.  The SMTP verbs themselves,
- * including the DATA message assembly and the STARTTLS
- * upgrade, are handled by the one-class-per-command
- * implementations in the com.planet_ink.coffee_smtp.commands
- * package, through the com.planet_ink.coffee_smtp.commands.
- * SMTPState that accumulates all per-session information.
- * All questions of who may send mail, who is a local recipient,
- * and where mail is stored, are answered only by the
- * com.planet_ink.coffee_smtp.interfaces.MailStore.
+ * and the sending of replies.
  *
  * @author Bo Zimmerman
  */
@@ -209,8 +201,7 @@ public class SMTPReqProcessor implements Runnable
 					else
 					if(state.isAuthMode())
 					{
-						// AUTH response lines are never logged; they
-						// are base64 credentials, per RFC 4954
+						// AUTH response lines are never logged
 						state.appendAuthLine(s);
 						reply=Command.getAuthTerminator().endOfAuth(state);
 					}
