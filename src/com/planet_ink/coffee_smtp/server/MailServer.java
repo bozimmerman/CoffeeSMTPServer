@@ -128,6 +128,8 @@ public class MailServer extends Thread implements Runnable
 
 	/**
 	 * the mail store this server is delivering mail to
+	 * 
+	 * @return the MailStore
 	 */
 	public MailStore getMailStore()
 	{
@@ -136,6 +138,8 @@ public class MailServer extends Thread implements Runnable
 
 	/**
 	 * the configuration this server is reading from
+	 * 
+	 * @return the configuration
 	 */
 	public MailServerConfig getConfig()
 	{
@@ -144,6 +148,8 @@ public class MailServer extends Thread implements Runnable
 
 	/**
 	 * the port number this server listens on, or -1 if no valid port
+	 * 
+	 * @return port number
 	 */
 	public int getSMTPPort()
 	{
@@ -152,6 +158,8 @@ public class MailServer extends Thread implements Runnable
 
 	/**
 	 * the domain this server delivers mail for
+	 * 
+	 * @return the domain 
 	 */
 	public String domainName()
 	{
@@ -159,7 +167,9 @@ public class MailServer extends Thread implements Runnable
 	}
 
 	/**
-	 * the maximum size in bytes of a single accepted message, limited according to the configuration
+	 * the maximum size in bytes of a single accepted message
+	 * 
+	 * @return maximum size in bytes
 	 */
 	public long getMaxMsgSize()
 	{
@@ -170,7 +180,9 @@ public class MailServer extends Thread implements Runnable
 	}
 
 	/**
-	 * the maximum number of messages per mail box, limited according to the configuration, or 0 for unlimited
+	 * the maximum number of messages per mail box
+	 * 
+	 * @return maximum number of messages
 	 */
 	public int getMaxMsgs()
 	{
@@ -247,8 +259,7 @@ public class MailServer extends Thread implements Runnable
 	/**
 	 * The main accept loop: awaiting incoming SMTP requests,
 	 * which are then handed to an SMTPReqProcessor on a thread
-	 * pool.  Anything that arrives while the server is shutting
-	 * down is politely turned away with the traditional 421.
+	 * pool.
 	 */
 	@Override
 	public void run()
@@ -350,8 +361,6 @@ public class MailServer extends Thread implements Runnable
 			if(servsock!=null)
 			{
 				servsock.close();
-				// MUST set it to null, so run() can tell it was
-				// interrupted, and didn't have an error
 				servsock=null;
 			}
 			Thread.sleep(100);
@@ -375,8 +384,6 @@ public class MailServer extends Thread implements Runnable
 		threadPool.shutdownNow();
 	}
 
-	// interrupt does NOT interrupt the ServerSocket.accept() call...
-	//  override it so it does
 	@Override
 	public void interrupt()
 	{
@@ -385,8 +392,6 @@ public class MailServer extends Thread implements Runnable
 			try
 			{
 				servsock.close();
-				//jef: we MUST set it to null
-				// (so run() can tell it was interrupted & didn't have an error)
 				servsock = null;
 			}
 			catch(final IOException e)
@@ -462,17 +467,9 @@ public class MailServer extends Thread implements Runnable
 		}
 		catch(final Throwable t)
 		{
-			// the Log may not exist yet if startup failed early,
-			// so head to stderr directly
 			System.err.print("FAILED to start the SMTP server: "+t.getMessage()+" - ");
 			t.printStackTrace(System.err);
-			try
-			{
-				Log.errOut("MailServer","FAILED to start the SMTP server: "+t.getMessage());
-			}
-			catch(final Throwable t2)
-			{
-			}
+			try { Log.errOut("MailServer","FAILED to start the SMTP server: "+t.getMessage()); } catch(Throwable t2) {}
 			System.exit(-1);
 		}
 	}
