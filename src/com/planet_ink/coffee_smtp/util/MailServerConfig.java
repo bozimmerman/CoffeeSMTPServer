@@ -19,8 +19,7 @@ import java.util.*;
    limitations under the License.
 */
 /**
- * A Properties extension containing the whole of the configuration
- * entries the SMTP server needs to operate...
+ * The whole of the configuration entries the SMTP server needs to operate...
  *
  * @author Bo Zimmerman
  */
