@@ -54,8 +54,6 @@ public interface MailStore
 	 */
 	public int messageCount(final String recipient);
 
-	//TODO: everything in 'deliver' should already be in MailMessage
-	
 	/**
 	 * Deliver a fully received message into the mail box belonging
 	 * to the given recipient, and report the SMTP protocol response
@@ -78,7 +76,7 @@ public interface MailStore
 	 * @param password the password the peer submitted
 	 * @return null to use the default 2xx reply, or the exact response string
 	 */
-	public default String authorize(final String user, final String password) { return null; }
+	public String authorize(final String user, final String password);
 
 	/**
 	 * Optional hook called by the DATA command end instead of
@@ -97,8 +95,7 @@ public interface MailStore
 	 * @param envid the transaction's ENVID parameter, or null
 	 * @return null to use the default 2xx reply, or the exact response string
 	 */
-	public default String deliverDSN(final String from, final String to, final String rawMessage, final MailMessage message, final String receivedHeader, final String notify, final String orcpt, final String ret, final String envid)
-	{
-		return deliver(from, to, rawMessage, message, receivedHeader);
-	}
+	public String deliverDSN(final String from, final String to, final String rawMessage, 
+							 final MailMessage message, final String receivedHeader, final String notify, 
+							 final String orcpt, final String ret, final String envid);
 }
