@@ -1729,5 +1729,11 @@ public class MailServerTest
 			msgs++;
 			return null;
 		}
+
+		@Override
+		public String authorize(String user, String password)
+		{
+			return null;
+		}
 	}
 }
