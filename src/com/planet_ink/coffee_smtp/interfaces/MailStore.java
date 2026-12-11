@@ -95,7 +95,10 @@ public interface MailStore
 	 * @param envid the transaction's ENVID parameter, or null
 	 * @return null to use the default 2xx reply, or the exact response string
 	 */
-	public String deliverDSN(final String from, final String to, final String rawMessage, 
-							 final MailMessage message, final String receivedHeader, final String notify, 
-							 final String orcpt, final String ret, final String envid);
+	public default String deliverDSN(final String from, final String to, final String rawMessage, 
+									final MailMessage message, final String receivedHeader, final String notify, 
+									final String orcpt, final String ret, final String envid)
+	{
+		return deliver(from, to, rawMessage, message, receivedHeader);
+	}
 }
