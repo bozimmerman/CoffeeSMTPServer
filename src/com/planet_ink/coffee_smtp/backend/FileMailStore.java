@@ -157,6 +157,12 @@ public class FileMailStore implements MailStore
 	}
 
 	@Override
+	public String authorize(final String user, final String password)
+	{
+		return null;
+	}
+
+	@Override
 	public String deliver(final String from, final String to, final String rawMessage, final MailMessage message, final String receivedHeader)
 	{
 		final String boxName=getBoxName((to==null)?"":to.trim());

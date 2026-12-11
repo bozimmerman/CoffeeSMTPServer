@@ -69,17 +69,14 @@ public interface MailStore
 	public String deliver(final String from, final String to, final String rawMessage, final MailMessage message, final String receivedHeader);
 
 	/**
-	 * Optional hook called at the end of the AUTH command when the
+	 * Hook called at the end of the AUTH command when the
 	 * peer submits login credentials (SMTP AUTH LOGIN or PLAIN).
 	 *
 	 * @param user the user name the peer authenticated with
 	 * @param password the password the peer submitted
 	 * @return null to use the default 2xx reply, or the exact response string
 	 */
-	public default String authorize(final String user, final String password)
-	{
-		return null;
-	}
+	public String authorize(final String user, final String password);
 
 	/**
 	 * Optional hook called by the DATA command end instead of
