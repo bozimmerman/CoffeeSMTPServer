@@ -39,7 +39,7 @@ public abstract class Command
 	public interface AuthTerminator
 	{
 		/**
-		 * Consumes one collected AUTH response line.
+		 * Handles an auth line.
 		 *
 		 * @param state the session state
 		 * @return the response to send to the peer
@@ -48,10 +48,7 @@ public abstract class Command
 	}
 	
 	/**
-	 * The second face of the DATA command: the session loop calls
-	 * this on the DATA handler when, in DATA mode, the client
-	 * sends the terminating "." line, handing back the reply to
-	 * the whole transaction.
+	 * The data terminator handler.
 	 *
 	 * @author Bo Zimmerman
 	 */
@@ -59,10 +56,7 @@ public abstract class Command
 	{
 		/**
 		 * Processes the end of DATA: assembles the pending
-		 * message, asks the MailStore to deliver it to each
-		 * pending recipient, and returns either the servers local
-		 * acceptance/rejection reply or the MailStore-provided
-		 * response, whichever applies.
+		 * message, asks the MailStore to deliver it.
 		 *
 		 * @param state the session state holding the pending transaction
 		 * @return the transaction reply to send
@@ -109,10 +103,10 @@ public abstract class Command
 	}
 
 	/**
-	 * The verb this handler serves, such as
+	 * The command this handler serves, such as
 	 * "MAIL" for the SMTP "MAIL FROM:<sender>" command.
 	 *
-	 * @return the exact verb matched against cmd tokens
+	 * @return the exact command matched against cmd tokens
 	 */
 	public String getCommand()
 	{
@@ -125,15 +119,30 @@ public abstract class Command
 	 * and deliver to the client.
 	 *
 	 * @param state the accumulated session state, including streams
-	 * @param parms everything that followed the SPACE after the verb
+	 * @param parms everything that followed the SPACE after the command
 	 * @return the reply for the session loop, or null for no reply
 	 */
 	public abstract SMTPReply execute(final SMTPState state, final String parms);
 
 	/**
+	 * Returns this command's HELP topic text, as complete 214
+	 * reply lines (each ending with a CR). Commands with a
+	 * documented topic override this; the default is a
+	 * generic entry that at least names the verb.
+	 *
+	 * @return the help block for this command
+	 */
+	public String getHelp()
+	{
+		return "214-"+command+SMTPState.CR+
+				"214-    No detailed help available."+SMTPState.CR+
+				"214 End of HELP info"+SMTPState.CR;
+	}
+
+	/**
 	 * Returns the command handler for the given verb, or null if unknown.
 	 *
-	 * @param cmd the uppercase command verb to look up
+	 * @param cmd the uppercase command to look up
 	 * @return the command handler for that verb, or null when unknown
 	 */
 	public static Command getCommand(final String cmd)

@@ -350,7 +350,7 @@ public class MailServer extends Thread implements Runnable
 
 	/**
 	 * Close the listener socket and shut down the thread pool,
-	 * politely turning away any requests in transit first.
+	 * turning away any requests in transit first.
 	 */
 	public void shutdown()
 	{

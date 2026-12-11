@@ -29,4 +29,12 @@ public class Helo extends Command
 		return new SMTPReply("250 "+state.localHostName()+" Hello "+state.clientHostName()
 			+" ["+state.clientHostAddress()+"], pleased to meet you"+SMTPState.CR, false);
 	}
+
+	@Override
+	public String getHelp()
+	{
+		return "214-HELO <hostname>"+SMTPState.CR+
+				"214-    Introduce yourself."+SMTPState.CR+
+				"214 End of HELP info"+SMTPState.CR;
+	}
 }

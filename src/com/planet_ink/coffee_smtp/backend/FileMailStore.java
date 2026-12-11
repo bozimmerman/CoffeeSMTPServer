@@ -63,12 +63,12 @@ public class FileMailStore implements MailStore
 	}
 
 	/**
-	 * Returns the canonical local mailbox name for the given
+	 * Returns the local mailbox name for the given
 	 * full email address, or null if the mailbox name is
 	 * not filesystem safe.
 	 *
 	 * @param addr the email address, such as tom@example.com
-	 * @return the canonical mailbox name, or null
+	 * @return the mailbox name, or null
 	 */
 	private String getBoxName(final String addr)
 	{

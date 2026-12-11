@@ -76,7 +76,10 @@ public interface MailStore
 	 * @param password the password the peer submitted
 	 * @return null to use the default 2xx reply, or the exact response string
 	 */
-	public String authorize(final String user, final String password);
+	public default String authorize(final String user, final String password)
+	{
+		return null;
+	}
 
 	/**
 	 * Optional hook called by the DATA command end instead of

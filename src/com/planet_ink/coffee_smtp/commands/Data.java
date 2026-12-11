@@ -31,13 +31,7 @@ import com.planet_ink.coffee_smtp.util.SMTPUtil;
 /**
  * Handles the DATA command, and its terminator: a valid
  * DATA merely collects the message from that point on, per
- * RFC 821 sec 4.5.2, until a "." line.  At that point, this
- * class also does the heavy lifting: the message data is
- * checked against the MAXMSGSIZE config value, and the
- * fully-assembled message is delivered, one recipient at a
- * time, to the MailStore, which decides among the raw message
- * or the parsed parts of what to store, and, if it returns
- * its own SMTP response, the client receives it verbatim.
+ * RFC 821 sec 4.5.2, until a "." line.  
  *
  * @author Bo Zimmerman
  */
@@ -333,5 +327,14 @@ public class Data extends Command implements DataTerminator
 			}
 		}
 		return new SMTPReply(reply, false);
+	}
+
+	@Override
+	public String getHelp()
+	{
+		return "214-DATA"+SMTPState.CR+
+				"214-    Following text is collected as the message."+SMTPState.CR+
+				"214-    End with a single dot."+SMTPState.CR+
+				"214 End of HELP info"+SMTPState.CR;
 	}
 }

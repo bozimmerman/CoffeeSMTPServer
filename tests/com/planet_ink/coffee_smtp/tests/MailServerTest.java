@@ -294,7 +294,7 @@ public class MailServerTest
 				send(out,"QUIT");
 				out.flush();
 			}
-			System.out.println("OK: mail to unknown remote users rejected politely");
+			System.out.println("OK: mail to unknown remote users rejected");
 
 			// 2b. an attachment message gets the store's own 552, and
 			// the box remains exactly as it was

@@ -92,9 +92,7 @@ public class Bdat extends Command
 
 	/**
 	 * Reads exactly the given number of octets from the session
-	 * reader, verbatim, without any line discipline (RFC 3030
-	 * binary mode).  Blocks like the session's main read loop
-	 * does, and shares its socket timeout behavior.
+	 * reader, verbatim.
 	 *
 	 * @param state the session state
 	 * @param n the number of octets to consume
@@ -130,8 +128,6 @@ public class Bdat extends Command
 			return new SMTPReply("501 Syntax error in \""+parms+"\""+cr, false);
 		if((state.getFrom()==null)||(state.getRecipients()==null))
 		{
-			// consume and discard the announced octets, so
-			// the rest of the session stays in sync (RFC 3030 4.1)
 			final StringBuilder discard=new StringBuilder("");
 			final SMTPReply errResp=readChunk(state,chunk.size,discard);
 			if(errResp!=null)
@@ -148,11 +144,7 @@ public class Bdat extends Command
 		state.setBDATMode(true);
 		if(!chunk.last)
 			return new SMTPReply("250 OK: "+chunk.size+" octets received."+cr, false);
-		// the LAST chunk: the fully assembled message goes
-		// through the same endOfData flow as DATA's "."
 		final SMTPReply reply=Command.getDataTerminator().endOfData(state);
-		// the transaction is committed: start fresh, unlike
-		// the DATA command, which leaves its buffer in place
 		state.resetTransaction();
 		return reply;
 	}

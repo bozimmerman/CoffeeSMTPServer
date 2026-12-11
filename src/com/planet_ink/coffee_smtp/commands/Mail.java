@@ -44,7 +44,6 @@ public class Mail extends Command
 			return new SMTPReply("503 Bad sequence of commands."+cr, false);
 		if(state.isSSLRequired()&&(!(state.getConnection() instanceof SSLSocket)))
 		{
-			// session policy, not a store policy, so no strikes apply
 			if(state.isDebug())
 				state.debugOut("Mail refused: SSLREQUIRED is set, but the session is still plain.");
 			if(state.getSSLContext()==null)
@@ -143,5 +142,14 @@ public class Mail extends Command
 			return new SMTPReply("421 Quit Fishing!"+cr, true);
 		else
 			return new SMTPReply(senderResp+cr, false);
+	}
+
+	@Override
+	public String getHelp()
+	{
+		return "214-MAIL FROM: <sender> [ <parameters> ]"+SMTPState.CR+
+				"214-    Specifies the sender.  Parameters are ESMTP extensions."+SMTPState.CR+
+				"214-    See \"HELP DSN\" for details."+SMTPState.CR+
+				"214 End of HELP info"+SMTPState.CR;
 	}
 }

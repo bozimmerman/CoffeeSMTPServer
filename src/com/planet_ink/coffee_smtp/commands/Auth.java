@@ -117,12 +117,7 @@ public class Auth extends Command implements AuthTerminator
 	}
 
 	/**
-	 * Consumes one collected client response line of an
-	 * in-progress AUTH negotiation: the first LOGIN round
-	 * records the user name and prompts for the password;
-	 * the final round hands the credentials to the MailStore
-	 * authorize hook, which decides the reply and, upon
-	 * rejection, counts a policy strike.
+	 *	Handles auth.
 	 *
 	 * @param state the session state
 	 * @return the response to send to the peer
@@ -202,8 +197,7 @@ public class Auth extends Command implements AuthTerminator
 	/**
 	 * Clears down any in-progress AUTH negotiation and
 	 * delivers the given reply: used for syntax, decode, and
-	 * cancellation outcomes, none of which count as policy
-	 * strikes.
+	 * cancellation.
 	 *
 	 * @param state the session state
 	 * @param reply the reply to send

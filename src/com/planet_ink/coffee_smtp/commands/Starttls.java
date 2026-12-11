@@ -25,7 +25,7 @@ import com.planet_ink.coffee_smtp.smtp.SMTPReply;
 import com.planet_ink.coffee_smtp.smtp.SMTPState;
 
 /**
- * Handles the ESMTP STARTTLS command, the one verb that
+ * Handles the ESMTP STARTTLS command, the one command that
  * upgrades its own session: it sends the 220 reply itself,
  * before the TLS handshake, wraps the session socket in TLS
  * (server mode), replaces the state-owned streams so the
@@ -72,8 +72,6 @@ public class Starttls extends Command
 		catch(final IOException e)
 		{
 			Log.errOut(state.getLogName(),"TLS handshake failed: "+e.getMessage());
-			// the 220 was already sent, and the socket
-			// is now in TLS-unknown territory; goodbye
 			return new SMTPReply(null, true);
 		}
 	}

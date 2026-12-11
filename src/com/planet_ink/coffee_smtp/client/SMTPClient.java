@@ -27,10 +27,7 @@ import com.planet_ink.coffee_smtp.util.SMTPUtil;
 */
 /**
  * A generic SMTP client, for sending outbound mail.
- * This class was formerly an integrated part of CoffeeMud, where it
- * was exposed through com.planet_ink.coffee_mud.Libraries.SMTPClient;
- * it is now detached and exists entirely independently.  It handles:
- * connection to an email server, MX record lookups for direct
+ * It handles: connection to an email server, MX record lookups for direct
  * delivery, SMTP AUTH (login and plain authentication), and full
  * SMTP/ESMTP sending, as its own little client library.
  *
@@ -336,8 +333,9 @@ public class SMTPClient
 	 */
 	private final static String EMAIL_VALID_DOMAIN_CHARS="ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-.";
 
-	/*
+	/**
 	 * Checks to see if the given string is a valid email address.
+	 * 
 	 * @param addy the email address
 	 * @return true if all is good, false otherwise.
 	 */
@@ -346,10 +344,11 @@ public class SMTPClient
 		return getEmailAddressError(addy)<0;
 	}
 
-	/*
+	/**
 	 * Checks to see if the given string is a valid email address.
 	 * If it is not, it returns the location from 0-length+1 where
 	 * the problem occurs.
+	 * 
 	 * @param addy the email address
 	 * @return -1, or the location of the error from 0-length+1
 	 */

@@ -55,13 +55,9 @@ public class Rcpt extends Command
 						parm=parm.substring(1,y);
 						if(parmparms.trim().length()>0)
 						{
-							// a SIZE=n declaration is checked with the
-							// busy message; DSN NOTIFY/ORCPT parameters
-							// are validated and remembered per RFC 3461;
-							// anything else is silently ignored
-							for(final String t0 : parmparms.trim().split("\\s+"))
+							for(final String s : parmparms.trim().split("\\s+"))
 							{
-								final String t=t0.toUpperCase();
+								final String t=s.toUpperCase();
 								if(t.startsWith("NOTIFY="))
 								{
 									final String notify=t.substring(7);
@@ -81,7 +77,7 @@ public class Rcpt extends Command
 								else
 								if(t.startsWith("ORCPT="))
 								{
-									final String orcpt=t0.substring(6);
+									final String orcpt=s.substring(6);
 									final int sc=orcpt.indexOf(';');
 									if((sc<1)||(sc==orcpt.length()-1))
 										return new SMTPReply("501 Syntax error in ORCPT parameter."+cr, false);
@@ -90,9 +86,9 @@ public class Rcpt extends Command
 								else
 								if(t.startsWith("SIZE="))
 								{
-									if(SMTPUtil.isNumber(t0.substring(5)))
+									if(SMTPUtil.isNumber(s.substring(5)))
 									{
-										final int size=SMTPUtil.parseInt(t0.substring(5),0);
+										final int size=SMTPUtil.parseInt(s.substring(5),0);
 										if(size>state.getMaxMsgSize())
 											reply=("552 String exceeds size limit. But you were nice to tell me!"+cr);
 									}
@@ -151,5 +147,14 @@ public class Rcpt extends Command
 			}
 		}
 		return new SMTPReply(reply, false);
+	}
+
+	@Override
+	public String getHelp()
+	{
+		return "214-RCPT TO: <recipient> [ <parameters> ]"+SMTPState.CR+
+				"214-    Specifies the recipient.  Can be used any number of times."+SMTPState.CR+
+				"214-    Parameters are ESMTP extensions.  See \"HELP DSN\" for details."+SMTPState.CR+
+				"214 End of HELP info"+SMTPState.CR;
 	}
 }

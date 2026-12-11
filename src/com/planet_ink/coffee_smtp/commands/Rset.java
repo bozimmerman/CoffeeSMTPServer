@@ -23,4 +23,12 @@ public class Rset extends Command
 		state.resetTransaction();
 		return new SMTPReply("250 Reset state"+SMTPState.CR, false);
 	}
+
+	@Override
+	public String getHelp()
+	{
+		return "214-RSET"+SMTPState.CR+
+				"214-    Resets the system."+SMTPState.CR+
+				"214 End of HELP info"+SMTPState.CR;
+	}
 }

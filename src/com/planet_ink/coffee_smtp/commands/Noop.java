@@ -20,4 +20,12 @@ public class Noop extends Command
 	{
 		return new SMTPReply("250 OK"+SMTPState.CR, false);
 	}
+
+	@Override
+	public String getHelp()
+	{
+		return "214-NOOP"+SMTPState.CR+
+				"214-    Do nothing."+SMTPState.CR+
+				"214 End of HELP info"+SMTPState.CR;
+	}
 }

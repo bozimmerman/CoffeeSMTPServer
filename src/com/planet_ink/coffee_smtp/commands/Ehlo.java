@@ -58,4 +58,29 @@ public class Ehlo extends Command
 			  +"250-PIPELINING"+SMTPState.CR
 			  +"250 DSN"+SMTPState.CR, false);
 	}
+
+	@Override
+	public String getHelp()
+	{
+		return "214-EHLO"+SMTPState.CR+
+				"214-    Introduce yourself, and request extended SMTP mode."+SMTPState.CR+
+				"214-Possible replies include:"+SMTPState.CR+
+				"214-    SEND            Send as mail                    [RFC821]"+SMTPState.CR+
+				"214-    SOML            Send as mail or terminal        [RFC821]"+SMTPState.CR+
+				"214-    SAML            Send as mail and terminal       [RFC821]"+SMTPState.CR+
+				"214-    EXPN            Expand the mailing list         [RFC821]"+SMTPState.CR+
+				"214-    HELP            Supply helpful information      [RFC821]"+SMTPState.CR+
+				"214-    TURN            Turn the operation around       [RFC821]"+SMTPState.CR+
+				"214-    8BITMIME        Use 8-bit data                  [RFC1652]"+SMTPState.CR+
+				"214-    SIZE            Message size declaration        [RFC1870]"+SMTPState.CR+
+				"214-    VERB            Verbose                         [Allman]"+SMTPState.CR+
+				"214-    ONEX            One message transaction only    [Allman]"+SMTPState.CR+
+				"214-    CHUNKING        Chunking                        [RFC1830]"+SMTPState.CR+
+				"214-    BINARYMIME      Binary MIME                     [RFC1830]"+SMTPState.CR+
+				"214-    PIPELINING      Command Pipelining              [RFC1854]"+SMTPState.CR+
+				"214-    DSN             Delivery Status Notification    [RFC1891]"+SMTPState.CR+
+				"214-    ETRN            Remote Message Queue Starting   [RFC1985]"+SMTPState.CR+
+				"214-    XUSR            Initial (user) submission       [Allman]"+SMTPState.CR+
+				"214 End of HELP info"+SMTPState.CR;
+	}
 }
