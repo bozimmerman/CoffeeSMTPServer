@@ -51,7 +51,7 @@ public class MailServer extends Thread implements Runnable
 	private final MailServerConfig	config;
 	private final MailStore			mailStore;
 	private final SSLContext		sslContext; // null when TLS is disabled
-	private ServerSocket			servsock			= null;
+	private volatile ServerSocket	servsock			= null;
 	private SMTPThreadFactory		threadFactory;
 	private ThreadPoolExecutor		threadPool;
 	private boolean					isOK				= false;
@@ -147,13 +147,15 @@ public class MailServer extends Thread implements Runnable
 	}
 
 	/**
-	 * the port number this server listens on, or -1 if no valid port
+	 * the port number this server listens on, or -1 if the
+	 * listening socket has not been bound yet (or is closed)
 	 * 
 	 * @return port number
 	 */
 	public int getSMTPPort()
 	{
-		return this.port;
+		final ServerSocket sock=servsock;
+		return (sock==null)?-1:sock.getLocalPort();
 	}
 
 	/**

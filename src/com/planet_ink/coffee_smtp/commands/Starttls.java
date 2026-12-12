@@ -43,6 +43,16 @@ public class Starttls extends Command
 
 	private final static String cr=SMTPState.CR;
 
+	/**
+	 * How long the peer gets to complete the TLS handshake.
+	 */
+	private final static int TLS_HANDSHAKE_TIMEOUT	= 30000;
+
+	/**
+	 * The read-poll interval the session loop expects on its socket.
+	 */
+	private final static int POLL_TIMEOUT			= 100;
+
 	@Override
 	public SMTPReply execute(final SMTPState state, final String parms)
 	{
@@ -60,8 +70,9 @@ public class Starttls extends Command
 			final SSLSocket tlsSock=(SSLSocket)state.getSSLContext().getSocketFactory()
 										.createSocket(sock,sock.getInetAddress().getHostAddress(),sock.getPort(),true);
 			tlsSock.setUseClientMode(false);
-			tlsSock.setSoTimeout(100);
+			tlsSock.setSoTimeout(TLS_HANDSHAKE_TIMEOUT);
 			tlsSock.startHandshake();
+			tlsSock.setSoTimeout(POLL_TIMEOUT);
 			state.setStreams(tlsSock);
 			// per RFC 3207, all session state is forgotten
 			state.resetAfterTLS();
