@@ -79,6 +79,16 @@ import com.planet_ink.coffee_smtp.util.MailServerConfig;
  * multi-chunk message is assembled verbatim and stored; and
  * the next transaction starts fresh after LAST.  DATA
  * transactions inside one session are also shown isolated.
+ * 10. Boots a ninth server for SMTPUTF8 (RFC 6531): EHLO
+ * advertises the extension; non-ASCII addresses are refused
+ * with 550 and 553 without the parameter and accepted with
+ * it; the flag does not leak into the next transaction; the
+ * Received header records UTF8SMTP and the octets survive.
+ * 11. Boots a tenth server with the test keystore and
+ * REQUIRETLS (RFC 8689): the extension is not advertised on
+ * plain sessions and MAIL FROM gets 550 5.7.30; after
+ * STARTTLS both work; valued and repeated parameters are
+ * refused; a tagged message is delivered intact.
  * Exit code 0 means everything passed.  Anything else means
  * this test failed.
  *
