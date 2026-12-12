@@ -70,6 +70,7 @@ public class Mail extends Command
 		else
 		if(parm.indexOf(' ')>=0)
 			return new SMTPReply("501 Syntax error in \""+parm+"\""+cr, false);
+		boolean smtputf8=false;
 		if(parmparms.trim().length()>0)
 		{
 			String retParm=null;
@@ -117,6 +118,9 @@ public class Mail extends Command
 						return new SMTPReply("501 Syntax error in SIZE parameter."+cr, false);
 				}
 				else
+				if(t.equals("SMTPUTF8"))
+					smtputf8=true;
+				else
 					return new SMTPReply("502 Parameters not supported... \""+parmparms+"\""+cr, false);
 			}
 			if(retParm!=null)
@@ -124,6 +128,9 @@ public class Mail extends Command
 			if(envidParm!=null)
 				state.setEnvid(envidParm);
 		}
+		if((!smtputf8)&&(!SMTPUtil.isASCII(parm)))
+			return new SMTPReply("550 5.6.7 Non-ASCII address requires the SMTPUTF8 extension."+cr, false);
+		state.setSMTPUTF8(smtputf8);
 		final String senderResp=state.normalizeResponse(state.getStore().checkSender(parm),
 								"sender "+parm,
 								"551 Requested action not taken: local error in processing.");

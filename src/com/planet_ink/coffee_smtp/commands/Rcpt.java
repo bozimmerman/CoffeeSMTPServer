@@ -113,6 +113,12 @@ public class Rcpt extends Command
 				if(parm.indexOf('@')<0)
 					reply=("550 "+parm+" user unknown."+cr);
 				else
+				if((!state.isSMTPUTF8())&&(!SMTPUtil.isASCII(parm)))
+				{
+					reply=("553 5.6.7 Non-ASCII address requires the SMTPUTF8 extension."+cr);
+					error=true;
+				}
+				else
 				if(!error)
 				{
 					final String rcptResp=state.normalizeResponse(state.getStore().checkRecipient(parm,state.getFrom()),

@@ -43,6 +43,7 @@ public class SMTPState
 	private BufferedReader				reader		= null;
 	private PrintWriter					writer		= null;
 	private String						domain		= null;
+	private boolean						smtputf8	= false;
 	private String						from		= null;
 	private Vector<String>				to			= null;
 	private String						ret			= null;
@@ -136,6 +137,29 @@ public class SMTPState
 	public String getDomain()
 	{
 		return domain;
+	}
+
+	/**
+	 * Returns whether the current transaction was opened with the RFC 6531
+	 * SMTPUTF8 parameter, in which case the envelope addresses and headers
+	 * may carry UTF-8.
+	 *
+	 * @return true if SMTPUTF8 was requested for this transaction
+	 */
+	public boolean isSMTPUTF8()
+	{
+		return smtputf8;
+	}
+
+	/**
+	 * Remembers whether the current transaction was opened with the RFC 6531
+	 * SMTPUTF8 parameter.
+	 *
+	 * @param smtputf8 true if the client requested SMTPUTF8
+	 */
+	public void setSMTPUTF8(final boolean smtputf8)
+	{
+		this.smtputf8=smtputf8;
 	}
 
 	/**
@@ -570,6 +594,7 @@ public class SMTPState
 		from=null;
 		to=null;
 		resetDSN();
+		smtputf8=false;
 		data=null;
 	}
 

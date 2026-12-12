@@ -236,6 +236,11 @@ public class MailServerTest
 						r=getReply(in);
 						if(!r.startsWith("250"))
 							throw new Exception("expected 250 NOOP from a write split across read polls, got: "+r);
+						sock.getOutputStream().write("NOOP\n".getBytes("US-ASCII"));
+						sock.getOutputStream().flush();
+						r=getReply(in);
+						if(!r.startsWith("250"))
+							throw new Exception("expected 250 NOOP from a bare-LF terminated line, got: "+r);
 					}
 					send(out,"HELO myclient.com");
 					out.flush();
@@ -1472,6 +1477,152 @@ public class MailServerTest
 				}
 				if(d9Out!=null) d9Out.close();
 			}
+
+			/*
+			 * a ninth plain server checks RFC 6531: SMTPUTF8 is
+			 * advertised alongside 8BITMIME, a non-ASCII address
+			 * without the parameter is refused with the
+			 * extension-specific code (550 for MAIL, 553 for
+			 * RCPT), the extension lets a non-ASCII transaction
+			 * through with its octets intact, it never leaks into
+			 * the next transaction, a valued SMTPUTF8 parameter
+			 * stays a 502, and the delivered header records
+			 * UTF8SMTP as the WITH protocol
+			 */
+			final int port9;
+			final ServerSocket probe9=new ServerSocket(0);
+			port9=probe9.getLocalPort();
+			probe9.close();
+			final String ini9Path=buildIni(port9, false, false);
+			final MailServerConfig config9=MailServer.initConfig(ini9Path);
+			final String box9Path=ini9Path.replace("mail.ini","mailboxes")+"/tom.mbox";
+			final String subj10="Gr\u00fc\u00dfe aus M\u00fcnchen";
+			final String sender10="m\u00fcller@myclient.com";
+			final String body10="na\u00efve caf\u00e9.";
+			BufferedReader d10In=null;
+			PrintWriter d10Out=null;
+			try
+			{
+				final MailServer server9=new MailServer("SMTP-TEST9",config9,new FileMailStore(config9.getMailboxesPath(),config9.getDomain()));
+				server9.start();
+				while((server9.isOK())&&(server9.getSMTPPort()<0))
+					Thread.sleep(100);
+				if(!server9.isOK())
+					throw new Exception("smtputf8 test server did not start");
+				final String domain9=config9.getDomain();
+				System.out.println("OK: smtputf8-test mail server running on port "+port9);
+
+				try(Socket sock=new Socket(InetAddress.getLocalHost(),port9))
+				{
+					d10In=new BufferedReader(new InputStreamReader(sock.getInputStream()));
+					d10Out=new PrintWriter(new BufferedWriter(new OutputStreamWriter(sock.getOutputStream(),"ISO-8859-1")));
+					String r10=getReply(d10In);
+					if(!r10.startsWith("220"))
+						throw new Exception("expected 220 greeting, got: "+r10);
+					send(d10Out,"EHLO myclient.com");
+					d10Out.flush();
+					final StringBuilder ehlo10=new StringBuilder("");
+					do
+					{
+						r10=getReply(d10In);
+						ehlo10.append(r10).append('\n');
+					}
+					while(r10.startsWith("250-"));
+					if(ehlo10.indexOf("SMTPUTF8")<0)
+						throw new Exception("expected SMTPUTF8 advertised in EHLO, got: "+ehlo10);
+					if(ehlo10.indexOf("8BITMIME")<0)
+						throw new Exception("expected 8BITMIME alongside SMTPUTF8, got: "+ehlo10);
+					System.out.println("OK: SMTPUTF8 advertised in EHLO next to 8BITMIME");
+
+					send(d10Out,"MAIL FROM:<"+sender10+">");
+					d10Out.flush();
+					r10=getReply(d10In);
+					if(!r10.startsWith("550 5.6.7"))
+						throw new Exception("expected 550 5.6.7 for a non-ASCII sender without SMTPUTF8, got: "+r10);
+					send(d10Out,"MAIL FROM:<fred@myclient.com>");
+					d10Out.flush();
+					r10=getReply(d10In);
+					if(!r10.startsWith("250"))
+						throw new Exception("expected 250 for an ASCII sender, got: "+r10);
+					send(d10Out,"RCPT TO:<"+sender10+">");
+					d10Out.flush();
+					r10=getReply(d10In);
+					if(!r10.startsWith("553 5.6.7"))
+						throw new Exception("expected 553 5.6.7 for a non-ASCII recipient without SMTPUTF8, got: "+r10);
+					System.out.println("OK: non-ASCII addresses refused with 550 and 553 without SMTPUTF8");
+
+					send(d10Out,"MAIL FROM:<"+sender10+"> SMTPUTF8");
+					d10Out.flush();
+					r10=getReply(d10In);
+					if(!r10.startsWith("250"))
+						throw new Exception("expected 250 for a non-ASCII sender with SMTPUTF8, got: "+r10);
+					send(d10Out,"RCPT TO:<tom@"+domain9+">");
+					d10Out.flush();
+					r10=getReply(d10In);
+					if(!r10.startsWith("250"))
+						throw new Exception("expected 250 RCPT TO with SMTPUTF8, got: "+r10);
+					send(d10Out,"DATA");
+					d10Out.flush();
+					r10=getReply(d10In);
+					if(!r10.startsWith("354"))
+						throw new Exception("expected 354 DATA with SMTPUTF8, got: "+r10);
+					send(d10Out,"Subject: "+subj10);
+					send(d10Out,"");
+					send(d10Out,body10);
+					send(d10Out,".");
+					d10Out.flush();
+					r10=getReply(d10In);
+					if(!r10.startsWith("250"))
+						throw new Exception("expected 250 after SMTPUTF8 DATA, got: "+r10);
+					System.out.println("OK: SMTPUTF8 transaction accepted with a non-ASCII sender");
+
+					send(d10Out,"MAIL FROM:<"+sender10+">");
+					d10Out.flush();
+					r10=getReply(d10In);
+					if(!r10.startsWith("550 5.6.7"))
+						throw new Exception("expected SMTPUTF8 to end with its transaction, got: "+r10);
+					send(d10Out,"MAIL FROM:<fred@myclient.com>");
+					d10Out.flush();
+					r10=getReply(d10In);
+					if(!r10.startsWith("250"))
+						throw new Exception("expected 250 for the follow-up sender, got: "+r10);
+					send(d10Out,"RCPT TO:<"+sender10+">");
+					d10Out.flush();
+					r10=getReply(d10In);
+					if(!r10.startsWith("553 5.6.7"))
+						throw new Exception("expected the follow-up transaction to be refused 553, got: "+r10);
+					System.out.println("OK: SMTPUTF8 state is cleared with each transaction");
+
+					send(d10Out,"MAIL FROM:<fred@myclient.com> SMTPUTF8=x");
+					d10Out.flush();
+					r10=getReply(d10In);
+					if(!r10.startsWith("502"))
+						throw new Exception("expected 502 for a valued SMTPUTF8 parameter, got: "+r10);
+					System.out.println("OK: valued SMTPUTF8 parameter still answered 502");
+
+					send(d10Out,"QUIT");
+					d10Out.flush();
+				}
+				server9.shutdown();
+				System.out.println("OK: smtputf8-test mail server shut down politely");
+			}
+			finally
+			{
+				if(d10In!=null)
+				{
+					try{ d10In.close(); }catch(final Exception x){}
+				}
+				if(d10Out!=null) d10Out.close();
+			}
+
+			final String box9Text=new String(java.nio.file.Files.readAllBytes(java.nio.file.Paths.get(box9Path)),"ISO-8859-1");
+			if(box9Text.indexOf(" with UTF8SMTP;")<0)
+				throw new Exception("expected WITH UTF8SMTP in the delivered Received header, got: "+box9Text);
+			if(box9Text.indexOf("Subject: "+subj10)<0)
+				throw new Exception("expected the non-ASCII subject stored intact, got: "+box9Text);
+			if(box9Text.indexOf(body10)<0)
+				throw new Exception("expected the non-ASCII body stored intact, got: "+box9Text);
+			System.out.println("OK: UTF8SMTP recorded in the Received header, subject and body octets intact");
 
 			System.exit(0);
 		}

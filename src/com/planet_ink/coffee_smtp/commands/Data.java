@@ -20,10 +20,13 @@ import java.io.IOException;
 import java.io.StringReader;
 import java.util.Vector;
 
+import javax.net.ssl.SSLSocket;
+
 import com.planet_ink.coffee_smtp.commands.Command.DataTerminator;
 import com.planet_ink.coffee_smtp.interfaces.MailMessage;
 import com.planet_ink.coffee_smtp.smtp.MailMessageImpl;
 import com.planet_ink.coffee_smtp.smtp.SMTPReply;
+import com.planet_ink.coffee_smtp.smtp.SMTPReqProcessor;
 import com.planet_ink.coffee_smtp.smtp.SMTPState;
 import com.planet_ink.coffee_smtp.util.SMTPUtil;
 
@@ -292,7 +295,14 @@ public class Data extends Command implements DataTerminator
 				message.setSubject(subject);
 
 				final String rawMessage=state.getData().toString();
-				final String receivedHeader="Received: by "+state.domainName()+" ("+state.getServerVersion()+");"+cr+
+				final String heloName=(state.getDomain()!=null)?state.getDomain():"unknown";
+				final String protocolValue=(!state.isSMTPUTF8())?null
+											:("UTF8SMTP"
+											+((state.getConnection() instanceof SSLSocket)?"S":"")
+											+((state.isAuthorized())?"A":""));
+				final String receivedHeader="Received: from "+heloName+" (["+SMTPReqProcessor.getSocketAddress(state.getConnection())+"])"+cr+
+											"\tby "+state.domainName()+" ("+state.getServerVersion()+")"
+											+((protocolValue!=null)?(" with "+protocolValue):"")+";"+cr+
 											"\t"+SMTPUtil.smtpDateNow();
 				String customSuccessResp=null;
 				final Vector<String> to=state.getRecipients();

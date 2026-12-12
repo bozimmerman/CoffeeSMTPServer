@@ -78,6 +78,24 @@ public class SMTPUtil
 	}
 
 	/**
+	 * Returns whether every character in the given string is
+	 * ASCII, as RFC 5321 requires of envelope addresses unless
+	 * the RFC 6531 SMTPUTF8 extension is in force.
+	 *
+	 * @param str the string to test, which may be null
+	 * @return true if the string is null or entirely ASCII
+	 */
+	public static boolean isASCII(final String str)
+	{
+		if(str==null)
+			return true;
+		for(int i=0;i<str.length();i++)
+			if(str.charAt(i)>127)
+				return false;
+		return true;
+	}
+
+	/**
 	 * Returns whether the given string represents a valid
 	 * (possibly huge) number, with no extraneous spaces.
 	 *

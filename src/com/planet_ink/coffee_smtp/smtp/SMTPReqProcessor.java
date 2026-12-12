@@ -153,9 +153,9 @@ public class SMTPReqProcessor implements Runnable
 						break;
 					}
 					timeSinceLastChar=System.currentTimeMillis();
-					if((lastc==SMTPState.CR.charAt(0))&&(c==SMTPState.CR.charAt(1)))
+					if(c==SMTPState.CR.charAt(1))
 					{
-						cmdQueue.add(input.substring(0,input.length()-1));
+						cmdQueue.add((lastc==SMTPState.CR.charAt(0))?input.substring(0,input.length()-1):input.toString());
 						input.setLength(0);
 						lastc=(char)-1;
 						break;

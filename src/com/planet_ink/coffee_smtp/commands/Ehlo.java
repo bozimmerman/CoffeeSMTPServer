@@ -49,6 +49,7 @@ public class Ehlo extends Command
 		final boolean authAllowed=(state.getConnection() instanceof SSLSocket);
 		return new SMTPReply("250-"+state.domainName()+" Ok."+SMTPState.CR
 			  +"250-8BITMIME"+SMTPState.CR
+			  +"250-SMTPUTF8"+SMTPState.CR
 			  +"250-CHUNKING"+SMTPState.CR
 			  +"250-SIZE "+state.getMaxMsgSize()+SMTPState.CR
 			  +((tlsAvailable)?"250-STARTTLS"+SMTPState.CR:"")

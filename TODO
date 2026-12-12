@@ -1,0 +1,24 @@
+# CoffeeSMTPServer TODO
+
+Protocol gaps that do not stop basic mail delivery, but matter once
+the server faces the public internet as an MTA.  Each item is
+independent; none is a prerequisite for another.
+
+## Conformance and deliverability
+
+- [ ] SMTPUTF8 (RFC 6531): advertise and accept UTF-8 envelope
+  addresses.  Without it, internationalized addresses bounce.
+
+- [ ] REQUIRETLS (RFC 8689): advertise and honour it for senders that
+  require TLS for the whole path.
+
+- [ ] MTA-STS (RFC 8461) and DANE/TLSA (RFC 6698) policy lookups, for
+  TLS enforcement beyond opportunistic STARTTLS.
+
+- [ ] Inbound SPF/DKIM/DMARC verification, DNSBL checks, and per-IP
+  connection or rate limiting.  Today every sender is accepted.
+
+- [ ] Certificate lifecycle: SNI selection, automatic intermediate-chain
+  inclusion, and ACME renewal.  Document that the keystore must hold the
+  full chain and a publicly trusted certificate whose SAN matches the MX
+  hostname, since that is what remote MTAs validate.
