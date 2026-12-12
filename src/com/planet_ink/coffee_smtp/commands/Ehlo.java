@@ -46,14 +46,15 @@ public class Ehlo extends Command
 			return new SMTPReply("501 EHLO requires domain address"+SMTPState.CR, false);
 		state.setDomain(parms);
 		final boolean tlsAvailable=(state.getSSLContext()!=null);
-		final boolean authAllowed=(state.getConnection() instanceof SSLSocket);
+		final boolean tlsActive=(state.getConnection() instanceof SSLSocket);
 		return new SMTPReply("250-"+state.domainName()+" Ok."+SMTPState.CR
 			  +"250-8BITMIME"+SMTPState.CR
 			  +"250-SMTPUTF8"+SMTPState.CR
 			  +"250-CHUNKING"+SMTPState.CR
 			  +"250-SIZE "+state.getMaxMsgSize()+SMTPState.CR
 			  +((tlsAvailable)?"250-STARTTLS"+SMTPState.CR:"")
-			  +((authAllowed)?"250-AUTH LOGIN PLAIN"+SMTPState.CR:"")
+			  +((tlsActive)?"250-REQUIRETLS"+SMTPState.CR:"")
+			  +((tlsActive)?"250-AUTH LOGIN PLAIN"+SMTPState.CR:"")
 			  +"250-HELP"+SMTPState.CR
 			  +"250-ONEX"+SMTPState.CR
 			  +"250-PIPELINING"+SMTPState.CR

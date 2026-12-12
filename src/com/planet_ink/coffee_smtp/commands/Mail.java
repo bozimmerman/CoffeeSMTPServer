@@ -71,6 +71,7 @@ public class Mail extends Command
 		if(parm.indexOf(' ')>=0)
 			return new SMTPReply("501 Syntax error in \""+parm+"\""+cr, false);
 		boolean smtputf8=false;
+		boolean requiretls=false;
 		if(parmparms.trim().length()>0)
 		{
 			String retParm=null;
@@ -121,6 +122,13 @@ public class Mail extends Command
 				if(t.equals("SMTPUTF8"))
 					smtputf8=true;
 				else
+				if(t.equals("REQUIRETLS"))
+				{
+					if(requiretls)
+						return new SMTPReply("501 Duplicate REQUIRETLS parameter."+cr, false);
+					requiretls=true;
+				}
+				else
 					return new SMTPReply("502 Parameters not supported... \""+parmparms+"\""+cr, false);
 			}
 			if(retParm!=null)
@@ -128,9 +136,12 @@ public class Mail extends Command
 			if(envidParm!=null)
 				state.setEnvid(envidParm);
 		}
+		if((requiretls)&&(!(state.getConnection() instanceof SSLSocket)))
+			return new SMTPReply("550 5.7.30 REQUIRETLS support required: this session is not protected by TLS."+cr, false);
 		if((!smtputf8)&&(!SMTPUtil.isASCII(parm)))
 			return new SMTPReply("550 5.6.7 Non-ASCII address requires the SMTPUTF8 extension."+cr, false);
 		state.setSMTPUTF8(smtputf8);
+		state.setRequireTLS(requiretls);
 		final String senderResp=state.normalizeResponse(state.getStore().checkSender(parm),
 								"sender "+parm,
 								"551 Requested action not taken: local error in processing.");

@@ -44,6 +44,7 @@ public class SMTPState
 	private PrintWriter					writer		= null;
 	private String						domain		= null;
 	private boolean						smtputf8	= false;
+	private boolean						requiretls	= false;
 	private String						from		= null;
 	private Vector<String>				to			= null;
 	private String						ret			= null;
@@ -160,6 +161,29 @@ public class SMTPState
 	public void setSMTPUTF8(final boolean smtputf8)
 	{
 		this.smtputf8=smtputf8;
+	}
+
+	/**
+	 * Returns whether the current transaction was opened with the RFC 8689
+	 * REQUIRETLS parameter, which tags the message as needing TLS on every
+	 * hop of its onward path.
+	 *
+	 * @return true if REQUIRETLS was requested for this transaction
+	 */
+	public boolean isRequireTLS()
+	{
+		return requiretls;
+	}
+
+	/**
+	 * Remembers whether the current transaction was opened with the RFC 8689
+	 * REQUIRETLS parameter.
+	 *
+	 * @param requiretls true if the client requested REQUIRETLS
+	 */
+	public void setRequireTLS(final boolean requiretls)
+	{
+		this.requiretls=requiretls;
 	}
 
 	/**
@@ -595,6 +619,7 @@ public class SMTPState
 		to=null;
 		resetDSN();
 		smtputf8=false;
+		requiretls=false;
 		data=null;
 	}
 

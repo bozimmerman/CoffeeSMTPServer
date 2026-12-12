@@ -1624,6 +1624,142 @@ public class MailServerTest
 				throw new Exception("expected the non-ASCII body stored intact, got: "+box9Text);
 			System.out.println("OK: UTF8SMTP recorded in the Received header, subject and body octets intact");
 
+			/*
+			 * a tenth server, with the test keystore, checks RFC 8689:
+			 * REQUIRETLS is absent from a plain EHLO and present only
+			 * once the session is TLS-protected, the parameter is
+			 * refused 550 5.7.30 on a plain session, a valued
+			 * parameter stays 502 and a repeated one 501, and a
+			 * tagged message delivers over TLS
+			 */
+			final int port10;
+			final ServerSocket probe10=new ServerSocket(0);
+			port10=probe10.getLocalPort();
+			probe10.close();
+			final String ini10Path=buildTLSIni(port10);
+			final MailServerConfig config10=MailServer.initConfig(ini10Path);
+			final String box10Path=ini10Path.replace("mail.ini","mailboxes")+"/tom.mbox";
+			final String subj11="requiretls mail";
+			final String body11="This one is tagged for TLS on every hop.";
+			BufferedReader reqIn=null;
+			PrintWriter reqOut=null;
+			SSLSocket reqSock=null;
+			try
+			{
+				final MailServer server10=new MailServer("SMTP-TEST10",config10,new FileMailStore(config10.getMailboxesPath(),config10.getDomain()));
+				server10.start();
+				while((server10.isOK())&&(server10.getSMTPPort()<0))
+					Thread.sleep(100);
+				if(!server10.isOK())
+					throw new Exception("requiretls test server did not start");
+				final String domain10=config10.getDomain();
+				System.out.println("OK: requiretls-test mail server running on port "+port10);
+
+				try(Socket sock=new Socket(InetAddress.getLocalHost(),port10))
+				{
+					reqIn=new BufferedReader(new InputStreamReader(sock.getInputStream()));
+					reqOut=new PrintWriter(new BufferedWriter(new OutputStreamWriter(sock.getOutputStream())));
+					String q10=getReply(reqIn);
+					if(!q10.startsWith("220"))
+						throw new Exception("expected 220 greeting, got: "+q10);
+					send(reqOut,"EHLO myclient.com");
+					reqOut.flush();
+					final StringBuilder ehloReq=new StringBuilder("");
+					do
+					{
+						q10=getReply(reqIn);
+						ehloReq.append(q10).append('\n');
+					}
+					while(q10.startsWith("250-"));
+					if(ehloReq.indexOf("REQUIRETLS")>=0)
+						throw new Exception("did not expect REQUIRETLS on a plain session, got: "+ehloReq);
+					send(reqOut,"MAIL FROM:<fred@myclient.com> REQUIRETLS");
+					reqOut.flush();
+					q10=getReply(reqIn);
+					if(!q10.startsWith("550 5.7.30"))
+						throw new Exception("expected 550 5.7.30 for REQUIRETLS without TLS, got: "+q10);
+					System.out.println("OK: REQUIRETLS refused with 550 5.7.30 on a plain session");
+
+					send(reqOut,"STARTTLS");
+					reqOut.flush();
+					q10=getReply(reqIn);
+					if(!q10.startsWith("220"))
+						throw new Exception("expected 220 ready to start TLS, got: "+q10);
+					reqSock=tlsWrap(sock);
+					reqIn=new BufferedReader(new InputStreamReader(reqSock.getInputStream()));
+					reqOut=new PrintWriter(new BufferedWriter(new OutputStreamWriter(reqSock.getOutputStream())));
+					send(reqOut,"EHLO myclient.com");
+					reqOut.flush();
+					final StringBuilder ehloReq2=new StringBuilder("");
+					do
+					{
+						q10=getReply(reqIn);
+						ehloReq2.append(q10).append('\n');
+					}
+					while(q10.startsWith("250-"));
+					if(ehloReq2.indexOf("REQUIRETLS")<0)
+						throw new Exception("expected REQUIRETLS advertised over TLS, got: "+ehloReq2);
+					System.out.println("OK: REQUIRETLS advertised in EHLO once TLS is active");
+
+					send(reqOut,"MAIL FROM:<fred@myclient.com> REQUIRETLS=1");
+					reqOut.flush();
+					q10=getReply(reqIn);
+					if(!q10.startsWith("502"))
+						throw new Exception("expected 502 for a valued REQUIRETLS parameter, got: "+q10);
+					send(reqOut,"MAIL FROM:<fred@myclient.com> REQUIRETLS REQUIRETLS");
+					reqOut.flush();
+					q10=getReply(reqIn);
+					if(!q10.startsWith("501"))
+						throw new Exception("expected 501 for a repeated REQUIRETLS parameter, got: "+q10);
+					System.out.println("OK: valued and repeated REQUIRETLS parameters refused");
+
+					send(reqOut,"MAIL FROM:<fred@myclient.com> REQUIRETLS");
+					reqOut.flush();
+					q10=getReply(reqIn);
+					if(!q10.startsWith("250"))
+						throw new Exception("expected 250 MAIL FROM with REQUIRETLS over TLS, got: "+q10);
+					send(reqOut,"RCPT TO:<tom@"+domain10+">");
+					reqOut.flush();
+					q10=getReply(reqIn);
+					if(!q10.startsWith("250"))
+						throw new Exception("expected 250 RCPT TO for a REQUIRETLS message, got: "+q10);
+					send(reqOut,"DATA");
+					reqOut.flush();
+					q10=getReply(reqIn);
+					if(!q10.startsWith("354"))
+						throw new Exception("expected 354 DATA for a REQUIRETLS message, got: "+q10);
+					send(reqOut,"Subject: "+subj11);
+					send(reqOut,"");
+					send(reqOut,body11);
+					send(reqOut,".");
+					reqOut.flush();
+					q10=getReply(reqIn);
+					if(!q10.startsWith("250"))
+						throw new Exception("expected 250 after REQUIRETLS DATA, got: "+q10);
+					send(reqOut,"QUIT");
+					reqOut.flush();
+				}
+				for(int i=0;(i<20)&&(!new File(box10Path).exists());i++)
+					Thread.sleep(100);
+				checkBoxFile(box10Path,1,subj11,body11,false);
+				System.out.println("OK: REQUIRETLS-tagged message delivered over TLS");
+
+				server10.shutdown();
+				System.out.println("OK: requiretls-test mail server shut down politely");
+			}
+			finally
+			{
+				if(reqIn!=null)
+				{
+					try{ reqIn.close(); }catch(final Exception x){}
+				}
+				if(reqOut!=null) reqOut.close();
+				if(reqSock!=null)
+				{
+					try{ reqSock.close(); }catch(final Exception x){}
+				}
+			}
+
 			System.exit(0);
 		}
 		catch(final Throwable t)
