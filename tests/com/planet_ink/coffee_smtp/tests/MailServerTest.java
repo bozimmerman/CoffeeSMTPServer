@@ -226,6 +226,17 @@ public class MailServerTest
 					String h=getReply(in);
 					if(!h.startsWith("220"))
 						throw new Exception("expected 220 greeting, got: "+h);
+					if(num==0)
+					{
+						sock.getOutputStream().write("NO".getBytes("US-ASCII"));
+						sock.getOutputStream().flush();
+						Thread.sleep(300);
+						sock.getOutputStream().write("OP\r\n".getBytes("US-ASCII"));
+						sock.getOutputStream().flush();
+						r=getReply(in);
+						if(!r.startsWith("250"))
+							throw new Exception("expected 250 NOOP from a write split across read polls, got: "+r);
+					}
 					send(out,"HELO myclient.com");
 					out.flush();
 					r=getReply(in);

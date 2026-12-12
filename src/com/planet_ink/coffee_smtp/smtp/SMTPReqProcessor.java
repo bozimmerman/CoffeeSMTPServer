@@ -94,22 +94,28 @@ public class SMTPReqProcessor implements Runnable
 			final long startRunTime=System.currentTimeMillis();
 			final long maxRunTime=(60000L * server.getConfig().getRequestTimeoutMins());
 			long timeSinceLastChar=System.currentTimeMillis();
+			final StringBuffer input=new StringBuffer("");
+			char lastc=(char)-1;
 			while(!quitFlag)
 			{
 				if((maxRunTime>0)&&(System.currentTimeMillis()-startRunTime>maxRunTime))
 				{
 					if(debug)
 						Log.debugOut(runnableName,"Internal: generated total-timeout: "+state.getMsgsSent()+" msgs sent");
-					respQueue.add(("421 Request took too long.  I'm outa here."+SMTPState.CR).getBytes());
+					try
+					{
+						state.getWriter().write("421 Request took too long.  I'm outa here."+SMTPState.CR);
+						state.getWriter().flush();
+					}
+					catch(final Exception e)
+					{
+						Log.errOut(runnableName,"Exception: " + e.getMessage());
+					}
 					quitFlag=true;
 				}
-				char lastc=(char)-1;
-				char c=(char)-1;
-				final StringBuffer input=new StringBuffer("");
 				BufferedReader sin=state.getReader();
 				while(!quitFlag)
 				{
-					lastc=c;
 					int ci;
 					try
 					{
@@ -129,10 +135,8 @@ public class SMTPReqProcessor implements Runnable
 							quitFlag=true;
 							if(debug)
 								Log.debugOut(runnableName,"Internal: generated timeout: "+state.getMsgsSent()+" msgs sent");
-							break;
 						}
-						else
-							break;
+						break;
 					}
 					if(ci<0)
 					{
@@ -140,7 +144,7 @@ public class SMTPReqProcessor implements Runnable
 							Log.debugOut(runnableName,"Internal: EOF observed.");
 						throw new IOException("reset by peer");
 					}
-					c=(char)ci;
+					final char c=(char)ci;
 					if(state.getConnection().isClosed())
 					{
 						if(debug)
@@ -153,8 +157,10 @@ public class SMTPReqProcessor implements Runnable
 					{
 						cmdQueue.add(input.substring(0,input.length()-1));
 						input.setLength(0);
+						lastc=(char)-1;
 						break;
 					}
+					lastc=c;
 					input.append(c);
 					if(input.length()>server.getMaxMsgSize())
 					{
