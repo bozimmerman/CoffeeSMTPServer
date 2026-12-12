@@ -44,7 +44,8 @@ import com.planet_ink.coffee_smtp.util.MailServerConfig;
  * 2. Sends a message for an unknown recipient and expects a
  * 5xx rejection.
  * 3. Fills up the mail box to the MAXMSGS setting, and expects
- * the next RCPT to be rejected as MAILBOX_FULL.
+ * the next RCPT to be rejected as MAILBOX_FULL with a
+ * transient 452 so that the sender retries.
  * 4. Boots a second server whose MailStore implements the
  * sender filtering hooks: rejects certain senders at MAIL
  * FROM with its own 551 string and a 421-after-3 failures,
@@ -381,12 +382,12 @@ public class MailServerTest
 				send(out,"RCPT TO:<tom@"+domain+">");
 				out.flush();
 				r=getReply(in);
-				if(!r.startsWith("552"))
-					throw new Exception("expected 552 MAILBOX FULL, got: "+r);
+				if(!r.startsWith("452"))
+					throw new Exception("expected 452 MAILBOX FULL, got: "+r);
 				send(out,"QUIT");
 				out.flush();
 			}
-			System.out.println("OK: full mailboxes rejected with 552");
+			System.out.println("OK: full mailboxes rejected with 452");
 			System.out.println("OK: mailbox file contains exactly 4 messages after fill-up");
 
 			server.shutdown();

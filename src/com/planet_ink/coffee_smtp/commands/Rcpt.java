@@ -129,7 +129,7 @@ public class Rcpt extends Command
 						{
 							if(state.isDebug())
 								state.debugOut("Mailbox "+parm+" is full ("+maxMsgs+" msgs max)");
-							reply=("552 Mailbox '"+parm+"' is full."+cr);
+							reply=("452 Mailbox '"+parm+"' is full."+cr);
 						}
 						else
 						{

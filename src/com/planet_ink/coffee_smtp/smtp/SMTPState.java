@@ -87,8 +87,8 @@ public class SMTPState
 		try
 		{
 			this.sock=sock;
-			writer=new PrintWriter(new BufferedWriter(new OutputStreamWriter(sock.getOutputStream(),"US-ASCII")));
-			reader=new BufferedReader(new InputStreamReader(sock.getInputStream(),"US-ASCII"));
+			writer=new PrintWriter(new BufferedWriter(new OutputStreamWriter(sock.getOutputStream(),"ISO-8859-1")));
+			reader=new BufferedReader(new InputStreamReader(sock.getInputStream(),"ISO-8859-1"));
 		}
 		catch(final IOException e)
 		{
@@ -343,8 +343,9 @@ public class SMTPState
 	{
 		if(data==null)
 			data=new StringBuffer("");
+		final String line=(s.startsWith("."))?s.substring(1):s;
 		if(data.length()<server.getMaxMsgSize())
-			data.append(s).append(SMTPState.CR);
+			data.append(line).append(SMTPState.CR);
 	}
 
 	/**

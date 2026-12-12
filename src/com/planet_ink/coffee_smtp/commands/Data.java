@@ -16,9 +16,8 @@ package com.planet_ink.coffee_smtp.commands;
    limitations under the License.
 */
 import java.io.BufferedReader;
-import java.io.ByteArrayInputStream;
 import java.io.IOException;
-import java.io.InputStreamReader;
+import java.io.StringReader;
 import java.util.Vector;
 
 import com.planet_ink.coffee_smtp.commands.Command.DataTerminator;
@@ -123,7 +122,7 @@ public class Data extends Command implements DataTerminator
 			int boundryState=-1;
 			try
 			{
-				BufferedReader lineR=new BufferedReader(new InputStreamReader(new ByteArrayInputStream(state.getData().toString().getBytes())));
+				BufferedReader lineR=new BufferedReader(new StringReader(state.getData().toString()));
 				while(true)
 				{
 					String s2=lineR.readLine();

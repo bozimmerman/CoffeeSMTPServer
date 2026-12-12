@@ -50,6 +50,7 @@ public class Mail extends Command
 				return new SMTPReply("530 TLS is required."+cr, false);
 			return new SMTPReply("530 Must issue a STARTTLS command first."+cr, false);
 		}
+		state.resetTransaction();
 		final int x=parms.indexOf(':');
 		if(x<0)
 			return new SMTPReply("501 Syntax error in \""+parms+"\""+cr, false);
@@ -126,16 +127,10 @@ public class Mail extends Command
 		final String senderResp=state.normalizeResponse(state.getStore().checkSender(parm),
 								"sender "+parm,
 								"551 Requested action not taken: local error in processing.");
-		if(senderResp==null)
+		if((senderResp==null)||(senderResp.startsWith("2")))
 		{
 			state.setFrom(parm);
-			return new SMTPReply("250 OK"+cr, false);
-		}
-		else
-		if(senderResp.startsWith("2"))
-		{
-			state.setFrom(parm);
-			return new SMTPReply(senderResp+cr, false);
+			return new SMTPReply((senderResp==null)?("250 OK"+cr):(senderResp+cr), false);
 		}
 		else
 		if(state.policyFailure())

@@ -227,7 +227,7 @@ public class FileMailStore implements MailStore
 			PrintWriter out=null;
 			try
 			{
-				out=new PrintWriter(new BufferedWriter(new OutputStreamWriter(new FileOutputStream(boxFile,true),"UTF-8")));
+				out=new PrintWriter(new BufferedWriter(new OutputStreamWriter(new FileOutputStream(boxFile,true),"ISO-8859-1")));
 				out.write(content);
 				out.flush();
 				return null;
