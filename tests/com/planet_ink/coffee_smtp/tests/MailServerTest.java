@@ -2,12 +2,15 @@ package com.planet_ink.coffee_smtp.tests;
 
 import java.io.*;
 import java.net.*;
+import java.security.KeyStore;
 import java.security.SecureRandom;
 import java.security.cert.X509Certificate;
 
+import javax.net.ssl.KeyManagerFactory;
 import javax.net.ssl.SSLContext;
 import javax.net.ssl.SSLSocket;
 import javax.net.ssl.TrustManager;
+import javax.net.ssl.X509ExtendedKeyManager;
 import javax.net.ssl.X509TrustManager;
 
 import com.planet_ink.coffee_smtp.backend.FileMailStore;
@@ -15,6 +18,7 @@ import com.planet_ink.coffee_smtp.interfaces.MailMessage;
 import com.planet_ink.coffee_smtp.interfaces.MailStore;
 import com.planet_ink.coffee_smtp.server.MailServer;
 import com.planet_ink.coffee_smtp.util.MailServerConfig;
+import com.planet_ink.coffee_smtp.util.SNIKeyManager;
 
 /*
    Copyright 2005-2026 Bo Zimmerman
@@ -1770,6 +1774,135 @@ public class MailServerTest
 				}
 			}
 
+			// 12. certificate selection and renewal: names are read from
+			// the certificate, and a keystore replaced on disk is picked up
+			// by the next handshake without a restart
+			final int port11;
+			final ServerSocket probe11=new ServerSocket(0);
+			port11=probe11.getLocalPort();
+			probe11.close();
+			final String ini11Path=buildRenewIni(port11);
+			final MailServerConfig config11=MailServer.initConfig(ini11Path);
+			final String keystore11Path=config11.getSSLKeystorePath();
+			final KeyStore keys11=KeyStore.getInstance(config11.getSSLKeystoreType());
+			FileInputStream keysIn11=null;
+			try
+			{
+				keysIn11=new FileInputStream(keystore11Path);
+				keys11.load(keysIn11,config11.getSSLKeystorePassword().toCharArray());
+			}
+			finally
+			{
+				if(keysIn11!=null) keysIn11.close();
+			}
+			final KeyManagerFactory kmf11=KeyManagerFactory.getInstance(KeyManagerFactory.getDefaultAlgorithm());
+			kmf11.init(keys11,config11.getSSLKeystorePassword().toCharArray());
+			final SNIKeyManager sni11=new SNIKeyManager((X509ExtendedKeyManager)kmf11.getKeyManagers()[0],keys11,"coffeeftp");
+			if((!SNIKeyManager.matches("*.example.com","mail.example.com"))
+			||(SNIKeyManager.matches("*.example.com","example.com"))
+			||(SNIKeyManager.matches("*.example.com","a.b.example.com"))
+			||(!SNIKeyManager.matches("Mail.Example.COM.","mail.example.com")))
+				throw new Exception("wildcard certificate names do not match per RFC 6125");
+			if(!sni11.getCoveredNames().contains("localhost"))
+				throw new Exception("certificate subject name not read: "+sni11.getCoveredNames());
+			if(!"coffeeftp".equals(sni11.aliasFor("LOCALHOST")))
+				throw new Exception("certificate alias not resolved from the requested name");
+			if(sni11.aliasFor("mail.example.com")!=null)
+				throw new Exception("a name no certificate covers resolved to an alias");
+			if(!"coffeeftp".equals(sni11.chooseServerAlias("RSA",null,null)))
+				throw new Exception("no default certificate offered when the client asks for no name");
+			System.out.println("OK: certificate names resolved to aliases, wildcards bounded to one label");
+
+			final MailServer server11=new MailServer("SMTP-TEST11",config11,new FileMailStore(config11.getMailboxesPath(),config11.getDomain()));
+			Socket plain11=null;
+			SSLSocket renewSock=null;
+			try
+			{
+				server11.start();
+				while((server11.isOK())&&(server11.getSMTPPort()<0))
+					Thread.sleep(100);
+				if(!server11.isOK())
+					throw new Exception("renewal test server did not start");
+				final SSLContext firstContext=server11.getSSLContext();
+				if((firstContext==null)||(server11.getSSLContext()!=firstContext))
+					throw new Exception("TLS context is not stable while the keystore is untouched");
+				System.out.println("OK: renew-test mail server running on port "+port11+" with a stable TLS context");
+
+				plain11=new Socket(InetAddress.getLocalHost(),port11);
+				final BufferedReader renewIn=new BufferedReader(new InputStreamReader(plain11.getInputStream()));
+				final PrintWriter renewOut=new PrintWriter(new BufferedWriter(new OutputStreamWriter(plain11.getOutputStream())));
+				if(!getReply(renewIn).startsWith("220"))
+					throw new Exception("expected 220 greeting on the renewal server");
+				send(renewOut,"EHLO myclient.com");
+				renewOut.flush();
+				final StringBuilder renewEhlo=new StringBuilder("");
+				do
+				{
+					final String line=getReply(renewIn);
+					renewEhlo.append(line).append('\n');
+				}
+				while(renewEhlo.indexOf("250 ")<0);
+				if(renewEhlo.indexOf("STARTTLS")<0)
+					throw new Exception("STARTTLS not advertised before the renewal");
+				send(renewOut,"STARTTLS");
+				renewOut.flush();
+				if(!getReply(renewIn).startsWith("220"))
+					throw new Exception("STARTTLS refused before the renewal");
+				renewSock=tlsWrap(plain11);
+				System.out.println("OK: TLS handshake completed before the keystore replacement");
+				renewSock.close();
+				renewSock=null;
+				plain11.close();
+				plain11=null;
+
+				final File keystore11File=new File(keystore11Path);
+				if(!keystore11File.setLastModified(System.currentTimeMillis()+2000L))
+					throw new Exception("unable to change the keystore timestamp");
+				final SSLContext secondContext=server11.getSSLContext();
+				if((secondContext==null)||(secondContext==firstContext))
+					throw new Exception("a replaced keystore was not picked up");
+				if(server11.getSSLContext()!=secondContext)
+					throw new Exception("the server is still serving the old TLS context");
+				System.out.println("OK: replaced keystore reloaded without a restart");
+
+				plain11=new Socket(InetAddress.getLocalHost(),port11);
+				final BufferedReader afterIn=new BufferedReader(new InputStreamReader(plain11.getInputStream()));
+				final PrintWriter afterOut=new PrintWriter(new BufferedWriter(new OutputStreamWriter(plain11.getOutputStream())));
+				if(!getReply(afterIn).startsWith("220"))
+					throw new Exception("expected 220 greeting after the renewal");
+				send(afterOut,"EHLO myclient.com");
+				afterOut.flush();
+				final StringBuilder afterEhlo=new StringBuilder("");
+				do
+				{
+					final String line=getReply(afterIn);
+					afterEhlo.append(line).append('\n');
+				}
+				while(afterEhlo.indexOf("250 ")<0);
+				send(afterOut,"STARTTLS");
+				afterOut.flush();
+				if(!getReply(afterIn).startsWith("220"))
+					throw new Exception("STARTTLS refused after the renewal");
+				renewSock=tlsWrap(plain11);
+				if(renewSock.getSession().getProtocol()==null)
+					throw new Exception("no protocol after the renewal handshake");
+				System.out.println("OK: TLS handshake completed on the reloaded certificate");
+
+				server11.shutdown();
+				System.out.println("OK: renew-test mail server shut down politely");
+			}
+			finally
+			{
+				if(renewSock!=null)
+				{
+					try{ renewSock.close(); }catch(final Exception x){}
+				}
+				if(plain11!=null)
+				{
+					try{ plain11.close(); }catch(final Exception x){}
+				}
+			}
+
 			System.exit(0);
 		}
 		catch(final Throwable t)
@@ -1968,6 +2101,70 @@ public class MailServerTest
 	private static String buildTLSIni(final int port)
 	{
 		return buildIni(port, true);
+	}
+
+	/**
+	 * write a mail.ini whose keystore is a private copy of the test
+	 * keystore, so the test can replace that copy while the server
+	 * runs without disturbing the shared test fixture
+	 *
+	 * @param port the TCP port for the SMTP test server
+	 * @return the path of the created ini file
+	 */
+	private static String buildRenewIni(final int port)
+	{
+		final File dir=new File(System.getProperty("java.io.tmpdir"),"coffeesmtp-renew"+System.currentTimeMillis()+"-"+port);
+		dir.mkdirs();
+		final File keystore=new File(dir,"renew.jks");
+		final String iniPath=new File(dir,"mail.ini").getAbsolutePath().replace('\\','/');
+		InputStream src=null;
+		OutputStream dst=null;
+		PrintWriter w=null;
+		try
+		{
+			src=new FileInputStream(new File("tests/testkeystore.jks"));
+			dst=new FileOutputStream(keystore);
+			final byte[] buf=new byte[8192];
+			int n=src.read(buf);
+			while(n>0)
+			{
+				dst.write(buf,0,n);
+				n=src.read(buf);
+			}
+			dst.close();
+			dst=null;
+			src.close();
+			src=null;
+			w=new PrintWriter(new BufferedWriter(new OutputStreamWriter(new FileOutputStream(iniPath),"UTF-8")));
+			w.println("DOMAIN=localhost");
+			w.println("PORT="+port);
+			w.println("MAILBOXES="+(new File(dir,"mailboxes").getAbsolutePath().replace('\\','/')));
+			w.println("MAXMSGS=4");
+			w.println("MAXMSGSIZE=5000");
+			w.println("DEBUG=FALSE");
+			w.println("LOGFILE=");
+			w.println("SSLKEYSTOREPATH="+keystore.getAbsolutePath().replace('\\','/'));
+			w.println("SSLKEYSTOREPASSWORD=changeit");
+		}
+		catch(final Exception e)
+		{
+			System.err.println("FAILED writing the renewal test ini: "+e.getMessage());
+			System.exit(1);
+			return null;
+		}
+		finally
+		{
+			if(src!=null)
+			{
+				try{ src.close(); }catch(final Exception x){}
+			}
+			if(dst!=null)
+			{
+				try{ dst.close(); }catch(final Exception x){}
+			}
+			if(w!=null) w.close();
+		}
+		return iniPath;
 	}
 
 	/**

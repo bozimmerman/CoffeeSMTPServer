@@ -50,7 +50,8 @@ public class MailServer extends Thread implements Runnable
 
 	private final MailServerConfig	config;
 	private final MailStore			mailStore;
-	private final SSLContext		sslContext; // null when TLS is disabled
+	private volatile SSLContext		sslContext; // null when TLS is disabled
+	private volatile long			sslKeystoreStamp	= -1L;
 	private volatile ServerSocket	servsock			= null;
 	private SMTPThreadFactory		threadFactory;
 	private ThreadPoolExecutor		threadPool;
@@ -72,7 +73,8 @@ public class MailServer extends Thread implements Runnable
 		super(name);
 		this.config=config;
 		this.mailStore=mailStore;
-		sslContext=SMTPSSLContext.build(config);
+		this.sslKeystoreStamp=SMTPSSLContext.keystoreStamp(config);
+		this.sslContext=SMTPSSLContext.build(config);
 		if(sslContext!=null)
 			Log.sysOut(getName(),"TLS/SMTP is enabled.");
 		else
@@ -194,13 +196,26 @@ public class MailServer extends Thread implements Runnable
 	/**
 	 * The global TLS context for this server, built from the
 	 * SSLKEYSTORE* configuration settings when the server was
-	 * started.  STARTTLS is advertised by the protocol only
+	 * started.  STARTTLS is advertised by the protocol only 
 	 * when this returns non-null.
 	 *
 	 * @return the server SSLContext, or null if TLS is disabled
 	 */
 	public SSLContext getSSLContext()
 	{
+		final long stamp=SMTPSSLContext.keystoreStamp(config);
+		if(stamp!=sslKeystoreStamp)
+		{
+			final SSLContext replacement=SMTPSSLContext.build(config);
+			sslKeystoreStamp=stamp;
+			if(replacement!=null)
+			{
+				sslContext=replacement;
+				Log.sysOut(getName(),"TLS certificate reloaded from "+config.getSSLKeystorePath()+".");
+			}
+			else
+				Log.errOut(getName(),"The keystore changed but could not be loaded; keeping the previous certificate.");
+		}
 		return sslContext;
 	}
 

@@ -810,7 +810,8 @@ public class SMTPState
 		if(s.length()>500)
 			s=s.substring(0,500);
 		if((s.length()>=3)
-		&&(s.charAt(0)>='2')&&(s.charAt(0)<='5')
+		&&(s.charAt(0)>='2')
+		&&(s.charAt(0)<='5')
 		&&Character.isDigit(s.charAt(1))
 		&&Character.isDigit(s.charAt(2)))
 			return s;
